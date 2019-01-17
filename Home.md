@@ -1,57 +1,49 @@
-Welcome to the AspNet-WebApi wiki!
+Welcome to the ASP.Net Core RESTful Service  wiki!
 
 ## Cross-Origin Resource Sharing (CORS)
 
 *Quote from an [MDN article](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)*:
 > Cross-Origin Resource Sharing (CORS) is a mechanism that uses additional HTTP headers to tell a browser to let a web application running at one origin (domain) have permission to access selected resources from a server at a different origin. A web application makes a cross-origin HTTP request when it requests a resource that has a different origin (domain, protocol, and port) than its own origin.
 
-By default, all origins are allowed. You can set up origin by uncommenting [this](https://github.com/drwatson1/AspNet-WebApi/blob/43f7473eb5a8980c4d082e11a3605f350a2d06bd/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Web.config#L21) line in web.config. To specify more than one origin split them by semicolon.
+By default, all origins, methods and headers are allowed. If you want more control you can adjust CORS-policy in [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L121).
 
-For example:
-
-```xml
-  <appSettings>
-    <add key="allowed-origins" value="http://localhost:5000; https://api.some-domain.com"/>
-  </appSettings>
-```
-
-If you want more control you can adjust CORS-policy in [App_Start/CorsConfig.cs](AspNet-WebApi/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/CorsConfig.cs).
-
-More information can be found [here](http://benfoster.io/blog/aspnet-webapi-cors).
+More information can be found in the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-2.1).
 
 ## Dependency Injection
 
 [Dependency Injection](https://en.wikipedia.org/wiki/Dependency_injection) is a form of [inversion of control](https://en.wikipedia.org/wiki/Inversion_of_control) that supports the [dependency inversion design principle](https://en.wikipedia.org/wiki/Dependency_inversion_principle).  
 This project uses [Autofac](https://autofaccn.readthedocs.io/en/latest/) as an [IoC Container](https://martinfowler.com/articles/injection.html) but it can be replaced with any other if you will.
 
-First, you should to configure the container. It can be done in [RegisterServices](https://github.com/drwatson1/AspNet-WebApi/blob/43f7473eb5a8980c4d082e11a3605f350a2d06bd/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/AutofacConfig.cs#L45) method in [App_Start/AutofacConfig.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/AutofacConfig.cs) file.
+First of all, you must configure a container. There are two methods to do this in the `Startup.cs` - [ConfigureContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L97) and [ConfigureProductionContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L107). The later only gets called if your environment is Production. Read comments in these methods to get more information.
 
-For example:
+You can place your registration there directly, but I don't recommend that. According to the official documentation a recommended way is to use so called [modules](https://autofaccn.readthedocs.io/en/latest/configuration/modules.html). The project already has a default module ([Configuration\AutofacModules\DefaultModule.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Configuration/AutofacModules/DefaultModule.cs)) that you can use for your own. Just register your components and services there and have fun. For example:
 
 ```csharp
-builder.RegisterType<FileStore>().As<IFileStore>().SingleInstance();
-builder.RegisterType<ImageMetadataLoader>().As<IImageMetadataLoader>();
-builder.RegisterType<ImageRotationService>().AsSelf();
+builder.RegisterType<Repo.ProductsRepo>().As<Repo.IProductsRepo>().SingleInstance();
 ```
 
-Second, you typically use registered types and interfaces in constructors of your controllers. One service can use another that way of course.
-
-For more complex scenarios and examples see the [official documentation](https://autofaccn.readthedocs.io/en/latest/).
+If you add a new module, please, don't remember to add it to a container in one of the methods - `ConfigureContainer` or `ConfigureProductionContainer`:
 
 ```csharp
-IImageMetadataLoader MetadataLoader { get; }
+builder.RegisterModule<DefaultModule>();
+```
 
-public ProductsController(IImageMetadataLoader metadataLoader)
+Second, you typically use registered types and interfaces in constructors of your controllers or of other services.
+
+```csharp
+IProductsRepo ProductsRepo { get; }
+
+public ProductsController(IProductsRepo productsRepo)
 {
-    MetadataLoader = metadataLoader ?? throw new ArgumentNullException(nameof(metadataLoader));
+    ProductsRepo = productsRepo ?? throw new ArgumentNullException(nameof(productsRepo));
 }
 ```
 
-`metadataLoader` parameter will be autowired by the container.
+`productsRepo` parameter will be autowired by the container.
 
 You can read more on this in the [official Autofac documentation](https://autofaccn.readthedocs.io/en/latest/).
 
-## Automapper
+## AutoMapper
 
 When you create a web-service it is a common case to map one object to another. For example, you may want to map entity read from DB to DTO (Data Transmission Object) to return it as a response. You can write your own code to do that mapping or use a ready-made solution.  Automapper is a solution to this problem.
 
@@ -62,57 +54,22 @@ The detailed information about using it in different cases you can get from an [
 
 As an additional advantage of using Automapper, you get a segregation of mapping code from using it. Here we will focus on the most common cases and some simple examples to give you a starting point.
 
-Automapper is already configured for you and ready to use. It is integrated with Autofac so you can inject mapper to your services or controllers, or you can use Autofac to resolve services in mapping code! Let's see a simple example of how to achieve this.
+Automapper is already configured for you and ready to use. It is integrated with Autofac so you can inject IMapper interface to your services or controllers, or you can use Autofac to resolve services in mapping code! All the mapping code gathered in so called `profiles`. Profile is a class inherited from [Automapper.Profile](https://automapper.readthedocs.io/en/latest/Configuration.html#profile-instances). The project already has one for demo purposes (see [Configuration\AutoMapperProfiles\DefaultProfile.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Configuration/AutoMapperProfiles/DefaultProfile.cs)). You can use that one or add as many profiles as you want. To add profile you must create a new class derived from `AutoMapper.Profile`. At startup time your profile will be discovered and loaded automatically. If you want to use some service registered in DI-container just inject its interface in profile contructor.
 
-Let's say you need to return Dto.Product object from some method of your controller, but you have Model.Product in your code. First, we should create a mapping from Model.Product to Dto.Product. This can be done in [Configure](https://github.com/drwatson1/AspNet-WebApi/blob/242dce076ec379b57e6c4934379e6b08bffd5893/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/AutomapperConfig.cs#L19) method in [App_Start/AutomapperConfig.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/AutomapperConfig.cs):
+Let's say for example you need to return Dto.Product object from some method of your controller, but you have Model.Product in your code. First of all, we should create a mapping from Model.Product to Dto.Product. This can be done in [Configuration\AutoMapperProfiles\DefaultProfile.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Configuration/AutoMapperProfiles/DefaultProfile.cs):
 
 ```csharp
-public static IMapper Configure(HttpConfiguration config)
-{
-    Action<IMapperConfigurationExpression> mapperConfigurationExp = cfg =>
-    {
-        cfg.ConstructServicesUsing(GetResolver(config));
-
-        // TODO: Create mappings here
-        // For more information see https://github.com/drwatson1/AspNet-WebApi/wiki#automapper
-
-        // New line of code. Detailed configuration skipped for simplicity
-        cfg.CreateMap<Model.Product, Dto.Product>();
-    };
-
-    var mapperConfiguration = new MapperConfiguration(mapperConfigurationExp);
-    Mapper = mapperConfiguration.CreateMapper();
-
-    return Mapper;
-}
+  CreateMap<Model.Product, Dto.Product>();
 ```
 
-Second, use it in our controller:
+Second, use it in your [controller](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L31):
 
 ```csharp
-public class ProductsController: ApiController
-{
-  IMapper Mapper { get; }
-  IProductsRepo Repo { get; }
-
-  public ProductsController(IMapper mapper, IProductsRepo repo)
-  {
-    Mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
-    Repo = repo ?? throw new ArgumentNullException(nameof(repo));
-  }
-
-  [HttpGet]
-  public Dto.Product Get(int key)
-  {
-    return Mapper.Map<Dto.Product>(Repo.GetById(key))
-  }
-
   [HttpGet]
   public IEnumerable<Dto.Product> Get()
   {
-    return Repo.Get(key).Select(Mapper.Map<Dto.Product>);
+      return ProductsRepo.Get().Select(Mapper.Map<Dto.Product>);
   }
-}
 ```
 
 Let's see a couple of examples of how to configure mappings:
@@ -136,36 +93,34 @@ cfg.CreateMap<Model.Product, Dto.Product>()
 
 ## Logging
 
-Each server in a production environment must log information messages and errors. There are many libraries to do this. This project template use [Serilog](https://serilog.net/). You don't need to perform any configuration. All things are configured for you and will work without any additional configuration.
+Each server in a production environment must log information messages and errors. There are many libraries to do this. This project template use [Serilog](https://serilog.net/). You don't need to do any configuration. All things are configured for you and will work without any additional configuration.
 
-There are two ways to use logger. First, you can inject `ILogger` interface into any controller or service (preferred way), or, second, you can use a global object `Log.Logger`. You should avoid using the global object. Here are the examples:
+To use a logger you must inject `ILogger<YourClass>` interface into any controller or service as usual you don in any ASP.Net Core application. Here's an example:
 
 ```csharp
 public class ProductsContoller
 {
-  ILogger Logger { get; }
+  ILogger<ProductsContoller> Logger { get; }
 
-  public ProductsContoller(ILogger logger)
+  public ProductsContoller(ILogger<ProductsContoller> logger)
   {
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
   }
 
-  [HttpGet]
-  public Dto.Product Get(int key)
+  public IActionResult Create(int id, [FromBody]Dto.UpdateProduct newProductDto)
   {
-    Logger.Information("Product with id='{key}' is requested", key);
-    // Other code
+    // ... other code
+    Logger.LogInformation("New product was created: {@product}", createdProduct);
+    // some more code
   }
 }
 ```
 
-You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Information` is used as a minimum log level, but you can adjust it in [this](https://github.com/drwatson1/AspNet-WebApi/blob/242dce076ec379b57e6c4934379e6b08bffd5893/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Web.config#L19) line in the web.config file.
+You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Warning` for a production one, but you can adjust it in [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L4) file.
 
-Log files are created in %AppData%/Logs folder, specific to the current process user. For example, if your server runs by AppService user than the folder will be C:\Users\AppService\AppData\Roaming\Logs. A name of the file is the same as a service main assembly name with '.txt' extension. Log files are rotated each day and the folder stores log files for the last 30 days.
+Log files are created in %AppData%/Logs folder, specific to the current process user. For example, if your server runs by AppService user than the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with '.txt' extension. Log files are rotated each day and the folder stores log files for last 30 days.
 
-If you want you can change any configuration option in [App_Start/LoggerConfig.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/LoggerConfig.cs) file.
-
-More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
+If you want you can change log file folder in [settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L14) as well as any other Serilog options. More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
 
 ## Cache control
 
