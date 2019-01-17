@@ -5,7 +5,7 @@ Welcome to the ASP.Net Core RESTful Service Template WIKI!
 *Quote from an [MDN article](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)*:
 > Cross-Origin Resource Sharing (CORS) is a mechanism that uses additional HTTP headers to tell a browser to let a web application running at one origin (domain) have permission to access selected resources from a server at a different origin. A web application makes a cross-origin HTTP request when it requests a resource that has a different origin (domain, protocol, and port) than its own origin.
 
-By default, all origins, methods and headers are allowed. If you want more control, you can adjust CORS-policy in [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L121).
+By default, all origins, methods and headers are allowed. If you want more control, then you can adjust CORS-policy in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L121) file.
 
 You can find more information in the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-2.1).
 
@@ -25,9 +25,9 @@ TBD
 [Dependency Injection](https://en.wikipedia.org/wiki/Dependency_injection) is a form of [inversion of control](https://en.wikipedia.org/wiki/Inversion_of_control) that supports the [dependency inversion design principle](https://en.wikipedia.org/wiki/Dependency_inversion_principle).  
 This project uses [Autofac](https://autofaccn.readthedocs.io/en/latest/) as an [IoC Container](https://martinfowler.com/articles/injection.html), but it can be replaced with any other if you will.
 
-First of all, you must configure a container. There are two methods to do this in the `Startup.cs` - [ConfigureContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L97) and [ConfigureProductionContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L107). The later only gets called if your environment is Production. Read comments in these methods to get more information.
+First of all, you must configure a container. There are two methods in the `Startup.cs` to do this  - [ConfigureContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L97) and [ConfigureProductionContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L107). The latest only gets called if your environment is Production. Read comments in these methods to get more information.
 
-You can place your registration there directly, but I don't recommend that. According to the official documentation, a recommended way is to use so-called [modules](https://autofaccn.readthedocs.io/en/latest/configuration/modules.html). The project already has a default module ([Configuration\AutofacModules\DefaultModule.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Configuration/AutofacModules/DefaultModule.cs)) that you can use for your own. Just register your components and services there and have fun. For example:
+You can place your registration there directly, but I don't recommend that. According to the official documentation, a recommended way is to use so-called [modules](https://autofaccn.readthedocs.io/en/latest/configuration/modules.html). The project already has a default module ([Configuration\AutofacModules\DefaultModule.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Configuration/AutofacModules/DefaultModule.cs)) that you can use. Just register your components and services there and have fun. For example:
 
 ```csharp
 builder.RegisterType<Repo.ProductsRepo>().As<Repo.IProductsRepo>().SingleInstance();
@@ -56,7 +56,7 @@ You can read more on this in the [official Autofac documentation](https://autofa
 
 ## AutoMapper
 
-When you create a web-service, it is a typical case to map one object to another. For example, you may want to map entity read from DB to DTO (Data Transmission Object) to return it as a response. You can write custom code to do that mapping or use a ready-made solution.  Automapper is a solution to this problem.
+When you create a web-service, it is a typical case to map one object to another. For example, you may want to map entity read from DB to DTO (Data Transmission Object) to return it as a response. You can write custom code to do that mapping or use a ready-made solution.  AutoMapper is a solution to this problem.
 
 *Quote from the [official site](https://automapper.org/):*
 > AutoMapper is a simple little library built to solve a deceptively complex problem - getting rid of code that mapped one object to another
@@ -127,15 +127,15 @@ public class ProductsContoller
 }
 ```
 
-You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Warning` for a production one, but you can adjust it in the [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L4) file.
+You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Warning` for a production one, but you can alter it in the [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L4) file.
 
-Log files are created in %AppData%/Logs folder, specific to the current process user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with '.txt' extension. Log files are rotated each day, and the folder stores log files for the last 30 days.
+Log files are created in %AppData%/Logs folder, specific for the current process' user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with '.txt' extension. Log files are rotated each day, and the folder stores log files for the last 30 days.
 
 If you want you can change log file folder in [settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L14) as well as any other Serilog options. More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
 
 ## Cache control
 
-In most cases, you don't want to allow a browser to cache server responses. The project use [Filters/CacheControlFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/CacheControlFilter.cs) to add `cache-control` header to all responses for any of `GET` requests. It is enough for the most cases, but you can change it as needed.
+In most cases, you don't want to allow a browser to cache server responses. The project use [Filters/CacheControlFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/CacheControlFilter.cs) to add `cache-control` header to all responses for any of `GET` requests. It is enough for the most cases, but you can change this as needed.
 
 ## Unhandled exceptions handling
 
@@ -143,7 +143,7 @@ If something goes wrong and a server has crashed, we want to know what is happen
 
 By default, ASP.Net Core returns `500 Internal Server error` HTTP status with the exception message and call stack in case of any exceptions. However, this is not a recommended way to report errors for REST-services. Typically we want to return 401 status code if requested object not found, 403 if the action is not permitted and so on.
 
-The project contains [Middleware/ExceptionMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/ExceptionMiddleware.cs) to do this. The idea is simple. We check whether an exception is one of the well-known types and if so, create and return appropriate HTTP status and response and also log additional information about the exception.
+The project contains [Middleware/ExceptionMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/ExceptionMiddleware.cs) to do this. The idea is simple. We check whether an exception is one of the well-known types and if so, create and return an appropriate HTTP status code and a response and also log additional information about the exception.
 
 Let's see an example:
 
@@ -230,9 +230,9 @@ After that the `Settings.Services.CoolService` property returns `http://localhos
 
 ## Documenting API
 
-Documentation is a crucial thing for those who use your API. However, creating the documentation is a somewhat borrowing process. Moreover, once you wrote the documentation, you ought to publish it somewhere.
+Documentation is a crucial thing for those who use your API. However, creating the documentation is a somewhat boring process. Moreover, once you wrote the documentation, you ought to publish it somewhere.
 
-[Swagger](https://swagger.io/) is a full and comprehensive solution to that problem. Documenting API is only one of the features. The full list of them you can find on the official site.
+[Swagger](https://swagger.io/) is a full and comprehensive solution to that problem. Documenting an API is only one of the features, the full list of them you can find on the official site.
 
 This project uses [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.AspNetCore). "Swagger tooling for API's built with ASP.NET Core. Generate beautiful API documentation, including a UI to explore and test operations, directly from your routes, controllers and models" - as written in it's GitHub repo. This library does automatically create interactive documentation for all controllers' actions and models as an HTML-page which is hosted within your service. You don't need to bother about hosting the documentation anymore. The service, you developed, is turned self-documented. You can use standard .Net comments to add more information.
 
@@ -240,7 +240,7 @@ This project uses [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.A
 
 Let's see an example.
 
-In [this line of code](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L39) we set action's description:
+In [this line of code](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L39) we place an action's description:
 
 ```csharp
 /// <summary>
