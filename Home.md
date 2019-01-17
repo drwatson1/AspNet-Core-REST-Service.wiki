@@ -100,7 +100,7 @@ To use a logger you must inject `ILogger<YourClass>` interface into any controll
 ```csharp
 public class ProductsContoller
 {
-  ILogger<ProductsContoller> Logger { get; }
+  ILogger Logger { get; }
 
   public ProductsContoller(ILogger<ProductsContoller> logger)
   {
@@ -124,81 +124,90 @@ If you want you can change log file folder in [settings](https://github.com/drwa
 
 ## Cache control
 
-In most cases, you don't want to allow a browser to cache server responses. We use OWIN middleware to add `cache-control` header to all responses to any of `GET` requests. Middleware is implemented in [Handlers/CacheControlMiddleware.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Handlers/CacheControlMiddleware.cs) file. It will be enough for most cases, but you can change it as needed.
-
-## Unhandled exceptions logging
-
-If something went wrong and a server has crashed, we want to know what happens exactly and where it was. It is extremely helpful to log all unhandled exceptions. We do this by implementing `IExceptionLogger` interface and replacing a default implementation. You can see it in [Handlers/ExceptionLogger.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Handlers/ExceptionLogger.cs) file.
+In the most cases, you don't want to allow a browser to cache server responses. The project use [Filters/CacheControlFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/CacheControlFilter.cs) to add `cache-control` header to all responses for any of `GET` requests. It will be enough for the most cases, but you can change it as needed.
 
 ## Unhandled exceptions handling
 
-By default WebApi 2 returns `500 Internal Server error` HTTP status with the exception message and call stack in case of any exceptions. But this is not a recommended way to report errors for REST-services. Typically we want to return 401 status code if requested object not found, 403 if the action is not allowed and so on. We do this by implementing a global request filter. You can find it in [Handlers/ExceptionFilter.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Handlers/ExceptionFilter.cs) file. The idea is simple. We just check whether an exception is one of the well-known types and, if so, create and return appropriate HTTP status and response.
+If something goes wrong and a server has crashed, we want to know what have been happened exactly and where it is. It is extremely helpful to log all of the unhandled exceptions.
+
+By default ASP.Net Core returns `500 Internal Server error` HTTP status with the exception message and call stack in case of any exceptions. But this is not a recommended way to report errors for REST-services. Typically we want to return 401 status code if requested object not found, 403 if the action does not permitted and so on.
+
+The project contains [Middleware/ExceptionMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/ExceptionMiddleware.cs) to do this. The idea is simple. We just check whether an exception is one of the well-known types and, if so, create and return appropriate HTTP status and response and also log additional information about the exception.
 
 Let's see an example:
 
 ```csharp
-public override void OnException(HttpActionExecutedContext actionExecutedContext)
+async Task HandleExceptionAsync(HttpContext context, Exception ex)
 {
-    if (actionExecutedContext.Exception is HttpResponseException)
+    int statusCode = 500;
+
+    context.Response.ContentType = "application/json";
+    context.Response.StatusCode = statusCode;
+
+    // We can decide what the status code should return
+    if (ex is KeyNotFoundException)
     {
-        actionExecutedContext.Response = (actionExecutedContext.Exception as HttpResponseException).Response;
-        return;
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+    else if (ex is DuplicateKeyException)
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
     }
 
-    var responseContent = new ErrorResponse(actionExecutedContext.Exception);
-    var status = HttpStatusCode.InternalServerError;
-    if(actionExecutedContext.Exception is KeyNotFoundException)
-    {
-        status = HttpStatusCode.NotFound;
-    }
+    await context.Response.WriteAsync(
+        JsonConvert.SerializeObject(
+            new ErrorResponse(ex, Environment.IsDevelopment())));
 
-    actionExecutedContext.Response = actionExecutedContext.Request.CreateResponse(status, responseContent);
+    if (context.Response.StatusCode == StatusCodes.Status500InternalServerError)
+    {
+        Logger.LogError(ex, "Unhandled exception occurred");
+    }
+    else
+    {
+        Logger.LogDebug(ex, "Unhandled exception occurred");
+    }
 }
 ```
 
-You should define your own exceptions and process them here to get the right HTTP status code.
+You should define your own exceptions and handle them here to get the right HTTP status code. For more information obout exceptions see the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/mvc/controllers/filters?view=aspnetcore-2.1#exception-filters).
 
 ## Content formatting
 
-Formatters are used by WebApi to deserialize data from request and to serialize responses. Generally, we want to use JSON for that, but WebApi uses XML as a default data format. Code in a [App_Start/FormatterConfig.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/FormatterConfig.cs) file removes XmlFormatter and set up some useful options for the JSON formatter.
+Formatters are used by ASP.Net Core to deserialize data from request and serialize response. Generally, we want to use JSON for that. The project supply the default options, but but you can ajust them as you want in [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/b6337c12276e1ef728899b86cb35ac467b8fc04b/ProjectTemplates/ReferenceProject/Startup.cs#L74).
 
 ## Using environment variables in configuration options
 
 "Build once - deploy anywhere" is a very useful principle that gives us the ability to easily deploy an app to any environment. Environment variables are a recommended way to store any config options that can vary from one environment to another. If you want to know more about this you can learn [12 Factor Apps Methodology](https://12factor.net/config).
 
-Standard ConfigurationManager class does not expand environment variables that can be used in configuration options, so we need a wrapper to do this manually. A file [Settings.cs](https://github.com/drwatson1/AspNet-WebApi/blob/242dce076ec379b57e6c4934379e6b08bffd5893/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Settings.cs#L13) contains helper methods and example settings that can use environment variables.
+The standard implementation of IConfiguration does not expand environment variables that can be used in configuration options, so we need a wrapper to do this manually. A file [Settings.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Settings.cs) contains helper methods and example settings that can use environment variables.
 
 Let's see an example.
 
-First, let's add some config option to [web.config](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Web.config) and use env var in it:
+First, let's add some config option to [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/21d32c04cf0cd8cd0711c5f9cd626f37146fceef/ProjectTemplates/ReferenceProject/appsettings.json#L25) and use env var in it:
 
-```xml
-<appSettings>
-  <add key="endpoint" value="http://%ENDPOINT_HOST%:8080" />
-</appSettings>
+```json
+"CoolServiceEndpoint": "http://%ENDPOINT_HOST%/cool"
 ```
 
-Second, we should create a new property in class [Settings](https://github.com/drwatson1/AspNet-WebApi/blob/242dce076ec379b57e6c4934379e6b08bffd5893/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Settings.cs#L13).
+Second, we should create a new property in class [Settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/21d32c04cf0cd8cd0711c5f9cd626f37146fceef/ProjectTemplates/ReferenceProject/Settings.cs#L18).
 
 ```csharp
 public static class Settings
 {
-    public static string Get(string name) => Environment.ExpandEnvironmentVariables(ConfigurationManager.AppSettings[name] ?? "");
-    public static string GetConnectionString(string name) => Environment.ExpandEnvironmentVariables(ConfigurationManager.ConnectionStrings[name]?.ConnectionString ?? "");
+    public static string GetConnectionString(string name) => Environment.ExpandEnvironmentVariables(Startup.Configuration.GetConnectionString(name));
+    public static string Get(string name) => Environment.ExpandEnvironmentVariables(Startup.Configuration[name]);
 
-    public static string Endpoint => Get(Constants.Settings.Endpoint);
-
-    // Other code...
-  }
+    public static class Services
+    {
+        public static string CoolService { get; } = Get("CoolServiceEndpoint");
+    }
 }
 ```
 
-And of cause, we should add `Constants.Settings.Endpoint` constant in our [Constants.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Constants.cs).
-
-Ok, now we are able to set up any options in environment variables but is there "the right" way to set env vars up? Of cause, we can set them up on OS-level and all will work fine. But it is not an only way to do this. In Unix-world, the dot-env files (.env) are a convenient way to set up environment variables.
+Ok, now we are able to set up any options in environment variables but is there "the right" way to set env vars up? Of cause, we can set them up on OS-level and all will work fine. But it is not the only way to do this. In Unix-world, the dot-env files (.env) are a convenient way to set up environment variables.
 Luckily, we can use [DotNetEnv](https://github.com/tonerdo/dotnet-env) NuGet-package to do the same thing on Windows.
 
-All that we needed is to create a file with `.env` name and put it besides the `web.config` of our app. All configurations are already done in [Startup.cs](https://github.com/drwatson1/AspNet-WebApi/blob/242dce076ec379b57e6c4934379e6b08bffd5893/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Startup.cs#L18) file.
+All that we needed is to create a file with `.env` name and put it near the `appsettings.json` of our app. All configurations are already done in [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/21d32c04cf0cd8cd0711c5f9cd626f37146fceef/ProjectTemplates/ReferenceProject/Startup.cs#L32) file.
 
 So, let's create this file and add our variable from the example above:
 
@@ -206,7 +215,7 @@ So, let's create this file and add our variable from the example above:
 ENDPOINT_HOST=localhost
 ```
 
-After that the `Settings.Endpoint` property will return `http://localhost:8080` value.
+After that the `Settings.Services.CoolService` property will return `http://localhost/cool` value.
 
 ## Documenting API
 
@@ -214,37 +223,49 @@ Documentation is a very useful thing for those who will use your API. But creati
 
 [Swagger](https://swagger.io/) is a full and comprehensive solution to that problem. API documentation is one of the features. The full list of them you can find on the official site.
 
-This project template use [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle). "Seamlessly adds a swagger to WebApi projects!" - as written in it's GitHub repo. This library does automatically create an interactive documentation for all controllers' actions and models as an HTML-page that is hosted within your service. You don't need to bother about hosting the documentation anymore. Your service turned self-documenting. You can use standard .Net comments to add more information.
+This project template use [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.AspNetCore). "Swagger tooling for API's built with ASP.NET Core. Generate beautiful API documentation, including a UI to explore and test operations, directly from your routes, controllers and models" - as written in it's GitHub repo. This library does automatically create an interactive documentation for all controllers' actions and models as an HTML-page that is hosted within your service. You don't need to bother about hosting the documentation anymore. Your service turned self-documenting. You can use standard .Net comments to add more information.
+
+> Once you have an API that can describe itself in Swagger, you've opened the treasure chest of Swagger-based tools including a client generator that can be targeted to a wide range of popular platforms. See [swagger-codegen](https://github.com/swagger-api/swagger-codegen) for more details.
 
 Let's see an example.
 
-In [this line of code](https://github.com/drwatson1/AspNet-WebApi/blob/6d10b3d341386ddf83fa577db7e47ccc1a3a964d/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Controllers/ValuesController.cs#L45) we set action's description:
+In [this line of code](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L39) we set action's description:
 
 ```csharp
 /// <summary>
-/// Getting complex type value
+/// Get a product by id
 /// </summary>
-[HttpGet]
-[Route("GetComplex")]
-public ComplexType GetComplex()
+/// <param name="id">A product id</param>
+[ProducesResponseType(typeof(Dto.Product), StatusCodes.Status200OK)]
+[ProducesResponseType(StatusCodes.Status404NotFound)]
+public Dto.Product GetById(int id)
 {
-    return new ComplexType() { Key = "Key", Value = "Value" };
+  // implementation
 }
 ```
 
-[Here](https://github.com/drwatson1/AspNet-WebApi/blob/6d10b3d341386ddf83fa577db7e47ccc1a3a964d/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/Controllers/ValuesController.cs#L12) we are documenting properties of class `ComplexType`:
+This is a documentation for a class [Dto.Product](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Dto/Product.cs):
 
 ```csharp
-public class ComplexType
-{
     /// <summary>
-    /// This is the object's key
+    /// DTO for reading product (-s)
     /// </summary>
-    public string Key { get; set; }
-    // other attributes
-}
+
+    public class Product
+    {
+        /// <summary>
+        /// Product id
+        /// </summary>
+        public int Id { get; set; }
+
+        /// <summary>
+        /// Product name
+        /// </summary>
+        /// <example>lime</example>
+        public string Name { get; set; }
+    }
 ```
 
-To see a result you should run your service and navigate to `http://localhost:5000/swagger/ui/index` in your favorite browser. And magic appears :).
+To see a result you should run your service and navigate to [http://localhost:5000/swagger](http://localhost:5000/swagger) in your favorite browser. And magic appears :).
 
-As in other cases, all aspects of Swashbuckle configuration gathered in [App_Start/SwaggerConfig.cs](https://github.com/drwatson1/AspNet-WebApi/blob/master/ProjectTemplates/AspNet.WebApi/ReferenceProject/ReferenceProject/App_Start/SwaggerConfig.cs) file.
+All aspects of Swashbuckle configuration gathered in [Configuration/DependenciesConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Configuration/DependenciesConfig.cs#L11) and [Configuration/MiddlewareConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Configuration/MiddlewareConfig.cs#L7) files.
