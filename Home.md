@@ -1,24 +1,19 @@
 Welcome to the ASP.Net Core RESTful Service Template WIKI!
 
-## Cross-Origin Resource Sharing (CORS)
+## Cross-Origin Resource Sharing (CORS) and preflight requests
 
 *Quote from an [MDN article](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)*:
 > Cross-Origin Resource Sharing (CORS) is a mechanism that uses additional HTTP headers to tell a browser to let a web application running at one origin (domain) have permission to access selected resources from a server at a different origin. A web application makes a cross-origin HTTP request when it requests a resource that has a different origin (domain, protocol, and port) than its own origin.
 
 By default, all origins, methods and headers are allowed. If you want more control, then you can adjust CORS-policy in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L121) file.
 
-You can find more information in the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-2.1).
+You can find more information in [official documentation](https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-2.1).
 
-## Options Verb handler
+According to [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#Preflighted_requests):
 
-TBD
+> ... "preflighted" requests first send an HTTP request by the OPTIONS method to the resource on the other domain, in order to determine whether the actual request is safe to send. Cross-site requests are preflighted like this since they may have implications to user data.
 
-## Deploying to IIS
-
-web.config
-adjust max query string length, max request size, max upload file size and so on
-
-TBD
+It means your service must handle OPTIONS-requests to allow cross-site requests in addition to general CORS-requests support as described above. There are three ways at least of implementing that. The project uses the most simple way when the server replies to OPTIONS request with the appropriate answer without actual processing. It works in most cases. You can alter the implementation in the [Middleware/OptionsVerbMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/OptionsVerbMiddleware.cs) file or disable it by removing it from a pipeline in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Startup.cs#L128).
 
 ## Dependency Injection
 
@@ -280,3 +275,11 @@ This is a documentation for a class [Dto.Product](https://github.com/drwatson1/A
 To see a result you should run your service and navigate to [http://localhost:5000/swagger](http://localhost:5000/swagger) in your favorite browser. And magic appears :).
 
 All aspects of Swashbuckle configuration gathered in [Configuration/DependenciesConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Configuration/DependenciesConfig.cs#L11) and [Configuration/MiddlewareConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Configuration/MiddlewareConfig.cs#L7) files.
+
+## Deploying to IIS
+
+Skip this section if you don't use IIS.
+
+To serve your project by IIS, you need a web.config file. It is created by `dotnet publish -c Release` command. However, the file, created by default, lacks some important options. To address it the project contains its own implementation of a [web.config](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/web.config) file. `dotnet publish` command copies it to a destination folder.
+
+IIS and ASP.Net limit maximum lengths of a query string, URL and content by some amount of bytes. You may want to change it in some circumstances. Carefully read comments in the `web.config` before altering them.
