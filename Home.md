@@ -1,5 +1,3 @@
-Welcome to the ASP.Net Core RESTful Service Template WIKI!
-
 ## Cross-Origin Resource Sharing (CORS) and preflight requests
 
 *Quote from an [MDN article](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)*:
@@ -180,6 +178,10 @@ You should define your own exceptions and handle them here to get the right HTTP
 ## Content formatting
 
 Formatters are used by ASP.Net Core to deserialize data from a request and serialize a response. Generally, we want to use JSON for that. The project provides the default options, but you can adjust them as you want in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/b6337c12276e1ef728899b86cb35ac467b8fc04b/ProjectTemplates/ReferenceProject/Startup.cs#L74) file.
+
+## Model validation
+
+Before an actual processing a request in your controller you must sure whether the input model is valid. If it is not, you must return an error. To avoid writing this duplicate code in each method of your controller use a global filter. You can see current implementation in the [ReferenceProject/Filters/ValidateModelFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/ValidateModelFilter.cs) file. Alter it if you need a more sophisticated behavior.
 
 ## Using environment variables in configuration options
 
