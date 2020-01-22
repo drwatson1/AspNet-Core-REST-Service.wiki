@@ -1,4 +1,4 @@
-## Cross-Origin Resource Sharing (CORS) and preflight requests
+## Cross-Origin Resource Sharing (CORS) and Preflight Requests
 
 *Quote from an [MDN article](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)*:
 > Cross-Origin Resource Sharing (CORS) is a mechanism that uses additional HTTP headers to tell a browser to let a web application running at one origin (domain) have permission to access selected resources from a server at a different origin. A web application makes a cross-origin HTTP request when it requests a resource that has a different origin (domain, protocol, and port) than its own origin.
@@ -126,11 +126,11 @@ Log files are created in %AppData%/Logs folder, specific for the current process
 
 If you want you can change log file folder in [settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L14) as well as any other Serilog options. More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
 
-## Cache control
+## Cache Control
 
 In most cases, you don't want to allow a browser to cache server responses. The project use [Filters/CacheControlFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/CacheControlFilter.cs) to add `cache-control` header to all responses for any of `GET` requests. It is enough for the most cases, but you can change this as needed.
 
-## Unhandled exceptions handling
+## Unhandled Exceptions Handling
 
 If something goes wrong and a server has crashed, we want to know what is happening exactly and where it is. It is very useful to log all of the unhandled exceptions.
 
@@ -175,11 +175,11 @@ async Task HandleExceptionAsync(HttpContext context, Exception ex)
 
 You should define your own exceptions and handle them here to get the right HTTP status code. For more information about exceptions see the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/mvc/controllers/filters?view=aspnetcore-3.1#exception-filters).
 
-## Model validation
+## Model Validation
 
 Before an actual processing a request in your controller you must sure whether the input model is valid. If it is not, you must return an error. To avoid writing this duplicate code in each method of your controller use a global filter. You can see current implementation in the [ReferenceProject/Filters/ValidateModelFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/ValidateModelFilter.cs) file. Alter it if you need a more sophisticated behavior.
 
-## Using environment variables in configuration options
+## Using Environment Variables in Configuration Options
 
 "Build once - deploy anywhere" is a useful principle that gives us the ability to deploy an app to any environment with ease. Environment variables are a recommended way to store any config options that can vary from one environment to another. If you want to know more about this, you can learn [12 Factor Apps Methodology](https://12factor.net/config).
 
@@ -221,7 +221,7 @@ ENDPOINT_HOST=localhost
 
 After that the `Settings.Services.CoolService` property returns `http://localhost/cool` value.
 
-## Health check
+## Health Checks
 
 ASP.NET Core offers health checks functionality from the box. The template contains preconfigured health checks with the default functionality. You can alter [the configuration](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L165) as you want. See [the official documentation](https://docs.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks?view=aspnetcore-3.1) for more information about health checks.
 Hit the `http://localhost:5000/health` to see how it works.
