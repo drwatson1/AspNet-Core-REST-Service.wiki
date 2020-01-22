@@ -3,22 +3,22 @@
 *Quote from an [MDN article](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)*:
 > Cross-Origin Resource Sharing (CORS) is a mechanism that uses additional HTTP headers to tell a browser to let a web application running at one origin (domain) have permission to access selected resources from a server at a different origin. A web application makes a cross-origin HTTP request when it requests a resource that has a different origin (domain, protocol, and port) than its own origin.
 
-By default, all origins, methods and headers are allowed. If you want more control, then you can adjust CORS-policy in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L121) file.
+By default, all origins, methods and headers are allowed. If you want more control, then you can adjust CORS-policy in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L153) file.
 
-You can find more information in [official documentation](https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-2.1).
+You can find more information in [official documentation](https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-3.1).
 
 According to [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#Preflighted_requests):
 
 > ... "preflighted" requests first send an HTTP request by the OPTIONS method to the resource on the other domain, in order to determine whether the actual request is safe to send. Cross-site requests are preflighted like this since they may have implications to user data.
 
-It means your service must handle OPTIONS-requests to allow cross-site requests in addition to general CORS-requests support as described above. There are three ways at least of implementing that. The project uses the most simple way when the server replies to OPTIONS request with the appropriate answer without actual processing. It works in most cases. You can alter the implementation in the [Middleware/OptionsVerbMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/OptionsVerbMiddleware.cs) file or disable it by removing it from a pipeline in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Startup.cs#L128).
+It means your service must handle OPTIONS-requests to allow cross-site requests in addition to general CORS-requests support as described above. There are three ways at least of implementing that. The project uses the most simple way when the server replies to OPTIONS request with the appropriate answer without actual processing. It works in most cases. You can alter the implementation in the [Middleware/OptionsVerbMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/OptionsVerbMiddleware.cs) file or disable it by removing it from a pipeline in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L159).
 
 ## Dependency Injection
 
 [Dependency Injection](https://en.wikipedia.org/wiki/Dependency_injection) is a form of [inversion of control](https://en.wikipedia.org/wiki/Inversion_of_control) that supports the [dependency inversion design principle](https://en.wikipedia.org/wiki/Dependency_inversion_principle).  
 This project uses [Autofac](https://autofaccn.readthedocs.io/en/latest/) as an [IoC Container](https://martinfowler.com/articles/injection.html), but it can be replaced with any other if you will.
 
-First of all, you must configure a container. There are two methods in the `Startup.cs` to do this  - [ConfigureContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L97) and [ConfigureProductionContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Startup.cs#L107). The latest only gets called if your environment is Production. Read comments in these methods to get more information.
+First of all, you must configure a container. There are two methods in the `Startup.cs` to do this  - [ConfigureContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L117) and [ConfigureProductionContainer](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L135). The latest only gets called if your environment is Production. Read comments in these methods to get more information.
 
 You can place your registration there directly, but I don't recommend that. According to the official documentation, a recommended way is to use so-called [modules](https://autofaccn.readthedocs.io/en/latest/configuration/modules.html). The project already has a default module ([Configuration\AutofacModules\DefaultModule.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Configuration/AutofacModules/DefaultModule.cs)) that you can use. Just register your components and services there and have fun. For example:
 
@@ -66,7 +66,7 @@ Let's say for example you need to return Dto.Product object from some method of 
   CreateMap<Model.Product, Dto.Product>();
 ```
 
-Second, use it in your [controller](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L31):
+Second, use it in your [controller](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L33):
 
 ```csharp
   [HttpGet]
@@ -120,11 +120,11 @@ public class ProductsContoller
 }
 ```
 
-You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Warning` for a production one, but you can alter it in the [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L4) file.
+You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Warning` for a production one, but you can alter it in the [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L4) file.
 
 Log files are created in %AppData%/Logs folder, specific for the current process' user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with '.txt' extension. Log files are rotated each day, and the folder stores log files for the last 30 days.
 
-If you want you can change log file folder in [settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/dbfa32dec7416d5f1ae69224ff592f3b47f3a2fb/ProjectTemplates/ReferenceProject/appsettings.json#L14) as well as any other Serilog options. More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
+If you want you can change log file folder in [settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L14) as well as any other Serilog options. More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
 
 ## Cache control
 
@@ -173,11 +173,7 @@ async Task HandleExceptionAsync(HttpContext context, Exception ex)
 }
 ```
 
-You should define your own exceptions and handle them here to get the right HTTP status code. For more information about exceptions see the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/mvc/controllers/filters?view=aspnetcore-2.1#exception-filters).
-
-## Content formatting
-
-Formatters are used by ASP.Net Core to deserialize data from a request and serialize a response. Generally, we want to use JSON for that. The project provides the default options, but you can adjust them as you want in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/b6337c12276e1ef728899b86cb35ac467b8fc04b/ProjectTemplates/ReferenceProject/Startup.cs#L74) file.
+You should define your own exceptions and handle them here to get the right HTTP status code. For more information about exceptions see the [official documentation](https://docs.microsoft.com/en-us/aspnet/core/mvc/controllers/filters?view=aspnetcore-3.1#exception-filters).
 
 ## Model validation
 
@@ -191,13 +187,13 @@ The standard implementation of IConfiguration does not expand environment variab
 
 Let's see an example.
 
-First, let's add some config option to [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/21d32c04cf0cd8cd0711c5f9cd626f37146fceef/ProjectTemplates/ReferenceProject/appsettings.json#L25) and use env var in it:
+First, let's add some config option to [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L25) and use env var in it:
 
 ```json
 "CoolServiceEndpoint": "http://%ENDPOINT_HOST%/cool"
 ```
 
-Second, we should create a new property in class [Settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/21d32c04cf0cd8cd0711c5f9cd626f37146fceef/ProjectTemplates/ReferenceProject/Settings.cs#L18).
+Second, we should create a new property in class [Settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Settings.cs#L18).
 
 ```csharp
 public static class Settings
@@ -215,7 +211,7 @@ public static class Settings
 Ok, now we can set up any options in environment variables but is there "the right" way to set the env vars up? Of cause, we can set them up on OS-level, but it is not the only way to do this. In the Unix-world, the dot-env files (.env) are a convenient way to set up environment variables.
 Luckily, we can use [DotNetEnv](https://github.com/tonerdo/dotnet-env) NuGet-package to do the same thing on Windows.
 
-All that we need is to create a file with `.env` name and put it near the `appsettings.json` of our app. The [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/21d32c04cf0cd8cd0711c5f9cd626f37146fceef/ProjectTemplates/ReferenceProject/Startup.cs#L32) file already contains all configurations for that.
+All that we need is to create a file with `.env` name and put it near the `appsettings.json` of our app. The [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L39) file already contains all configurations for that.
 
 So, let's create this file and add our variable from the example above:
 
@@ -224,6 +220,11 @@ ENDPOINT_HOST=localhost
 ```
 
 After that the `Settings.Services.CoolService` property returns `http://localhost/cool` value.
+
+## Health check
+
+ASP.NET Core offers health checks functionality from the box. The template contains preconfigured health checks with the default functionality. You can alter [the configuration](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L165) as you want. See [the official documentation](https://docs.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks?view=aspnetcore-3.1) for more information about health checks.
+Hit the `http://localhost:5000/health` to see how it works.
 
 ## Documenting API
 
@@ -237,7 +238,7 @@ This project uses [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.A
 
 Let's see an example.
 
-In [this line of code](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L39) we place an action's description:
+In [this line of code](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Controllers/ProductsController.cs#L46) we place an action's description:
 
 ```csharp
 /// <summary>
@@ -276,7 +277,7 @@ This is a documentation for a class [Dto.Product](https://github.com/drwatson1/A
 
 To see a result you should run your service and navigate to [http://localhost:5000/swagger](http://localhost:5000/swagger) in your favorite browser. And magic appears :).
 
-All aspects of Swashbuckle configuration gathered in [Configuration/DependenciesConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Configuration/DependenciesConfig.cs#L11) and [Configuration/MiddlewareConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/24b73356ca31d979d9c8dad6c453c87519d6b1d6/ProjectTemplates/ReferenceProject/Configuration/MiddlewareConfig.cs#L7) files.
+All aspects of Swashbuckle configuration gathered in [Configuration/DependenciesConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Configuration/DependenciesConfig.cs#L10) and [Configuration/MiddlewareConfig.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Configuration/MiddlewareConfig.cs#L5) files.
 
 ## Deploying to IIS
 
