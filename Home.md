@@ -102,9 +102,9 @@ The template preconfigure JSON-formatters to set the most often used options for
 
 ## Logging
 
-Each server in a production environment must log information messages and errors. There are many libraries to do this. This project template use [Serilog](https://serilog.net/). You don't need to do any configuration. All things are configured for you and work without any additional configuration.
+Each server in a production environment must log information messages and errors. There are many libraries to do this. This project template uses [Serilog](https://serilog.net/). You don't need to do any configuration. All things are configured for you and work without any additional configuration.
 
-To use a logger, you must inject `ILogger<YourClass>` interface into any controller or service, as usual you do in any ASP.Net Core application. Here's an example:
+To use a logger, you must inject `ILogger<YourClass>` interface into any controller or service, as you do usually in any ASP.Net Core application. `YourClass` in that case will be included in all of the events as `SourceContext` property, so you can use it to filter events or automatically add them to each of the log messages. More about filtering and formatting output see below. Here's an example:
 
 ```csharp
 public class ProductsContoller
@@ -124,12 +124,37 @@ public class ProductsContoller
   }
 }
 ```
+In this case, the `SourceContext` property of the event equals the full name of the `ProductsContoller` class with a namespace.
+You can use `Error`, `Warning`, and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Information` for a production one for all of the context but `Microsoft` and `System`. For the `Microsoft` and `System` contexts the minimum level is set to `Warning`. To see all of the messages set minimum level to `Verbose` (not `Trace`!), but be careful with that because you can see a lot of text there!
 
-You can use `Error`, `Warning` and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Warning` for a production one, but you can alter it in the [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L4) file.
+Log files are created in `%AppData%/Logs` folder, specific for the current process' user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with the `.log` extension. Log files are rotated after reaching 10 Mb, and the folder stores 10 log files maximum. This will prevent you from being buried under tons of logs.
 
-Log files are created in %AppData%/Logs folder, specific for the current process' user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with '.txt' extension. Log files are rotated each day, and the folder stores log files for the last 30 days.
+Another useful option is an output template, which can be changed for each of the sinks separately. I have already included templates for each of the sinks in the `appsettings.json`. You can read more in [the article in the Serilog documentation](https://github.com/serilog/serilog/wiki/Formatting-Output). One of the useful options is to add the `SourceContext` property to the output template to see a source of events:
 
-If you want you can change log file folder in [settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L14) as well as any other Serilog options. More information about using and configuring Serilog you can get in the [official documentation](https://serilog.net/).
+```json
+{
+  "Name": "Console",
+  "Args": {
+    "outputTemplate": "[{Timestamp:HH:mm:ss}] [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}{Exception}"
+  }
+}
+```
+
+You can fine-tune your logs and select more granularly what events you want to see in your logs based on the event's properties. There are two options:
+
+- Use 'Override' to change the minimum level for different source contexts. The more specific option overrides the less specific one:
+
+```json
+"MinimumLevel": {
+  "Default": "Debug",
+  "Override": {
+    "Microsoft": "Warning",
+    "Microsoft.Hosting": "Information"
+  }
+}
+```
+
+- Use filters to select only the events that you want. The project contains [Serilog.Filters.Expressions](https://github.com/serilog/serilog-filters-expressions) which allow you to use any event properties, arithmetics and conditionals operations, `like` operator for the strings or regular expressions and so on. For example, you can create filter expression `Contains(Message, 'File not found')`. For more information see [extension documentation](https://github.com/serilog/serilog-filters-expressions).
 
 ## Cache Control
 
