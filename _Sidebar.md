@@ -4,6 +4,7 @@
 - [CORS and Preflight Requests](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#cross-origin-resource-sharing-cors-and-preflight-requests)
 - [Dependency Injection](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#dependency-injection)
 - [AutoMapper](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#automapper)
+- [Content formatting](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#content-formatting)
 - [Logging](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#logging)
 - [Cache Control](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#cache-control)
 - [Unhandled Exceptions Handling](https://github.com/drwatson1/AspNet-Core-REST-Service/wiki#unhandled-exceptions-handling)

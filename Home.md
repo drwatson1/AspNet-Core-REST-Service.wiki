@@ -95,6 +95,11 @@ cfg.CreateMap<Model.Product, Dto.Product>()
   });
 ```
 
+## Content formatting
+
+The template preconfigure JSON-formatters to set the most often used options for serialization and deserialization. It enables camel-case property names and enum as string representation. Be aware about that and adjust it if it is not your case.
+
+
 ## Logging
 
 Each server in a production environment must log information messages and errors. There are many libraries to do this. This project template use [Serilog](https://serilog.net/). You don't need to do any configuration. All things are configured for you and work without any additional configuration.
