@@ -269,33 +269,53 @@ You should define your own exceptions and handle them here to get the right HTTP
 
 Before an actual processing a request in your controller you must sure whether the input model is valid. If it is not, you must return an error. To avoid writing this duplicate code in each method of your controller use a global filter. You can see current implementation in the [ReferenceProject/Filters/ValidateModelFilter.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Filters/ValidateModelFilter.cs) file. Alter it if you need a more sophisticated behavior.
 
-## Using Environment Variables in Configuration Options
+## Application Settings
+
+The template uses [Options pattern](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options?view=aspnetcore-3.1) to deal with application settings. Add new settings with these steps:
+
+- Create a new class for your settings and place it to `Settings` folder;
+- Add your settings to `appsettings.json` or `appsettings.Development.json`;
+- Register your settings in the DI-container in the `Configuration/ApplicationSettings.cs` file;
+- Inject the settings to any class.
+
+The `Configuration/ApplicationSettings.cs` file contains an example how to add your settings:
+
+```csharp
+  services.AddOptions<Settings.Products>()
+      .AutoBind()
+      .SubstituteVariables();
+```
+
+Here you can see a couple of unusual extension methods. The methods got from the [Configuration Extensions](https://github.com/drwatson1/configuration-extensions). The first of them get you rid of repeating the code `Configuration.GetSection("Products")` for each of the options. The second one allows to use environment variables in options values (see the [next section](#using-environment-variables-in-application-settings)). More information about the extensions you'll find on [the project home page](https://github.com/drwatson1/configuration-extensions).
+
+You can use one of the methods to inject the settings to your class (see an example in a constructor of `ProductsController` class in the `Controllers` folder):
+
+- Use `IOptionsSnapshot<Settings.Products>` for a scoped service, such as a controller;
+- Use `IOptionsMonitor<Settings.Products>` for a singleton service.
+
+## Using Environment Variables in Application Settings
 
 "Build once - deploy anywhere" is a useful principle that gives us the ability to deploy an app to any environment with ease. Environment variables are a recommended way to store any config options that can vary from one environment to another. If you want to know more about this, you can learn [12 Factor Apps Methodology](https://12factor.net/config).
 
-The standard implementation of IConfiguration does not expand environment variables, which you can use  in configuration options, so we need a wrapper to do this manually. A file [Settings.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Settings.cs) contains helper methods and example settings that can use environment variables.
+The standard implementation of IConfiguration does not expand environment variables, which you can use  in configuration options, but we can use [SubstituteVariables](https://github.com/drwatson1/configuration-extensions#variablessubstitution) extension to do it for us.
 
 Let's see an example.
 
-First, let's add some config option to [appsettings.json](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/appsettings.json#L25) and use env var in it:
+First, let's add some config option to `appsettings.json` and use env var in it:
 
 ```json
-"CoolServiceEndpoint": "http://%ENDPOINT_HOST%/cool"
+  "Products": {
+    "TempFolder": "%TEMP%",
+    "BackendServiceUrl": "http://%gateway%/backend"
+  }
 ```
 
-Second, we should create a new property in class [Settings](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Settings.cs#L18).
+Second, we should use `SubstituteVariables` extension method when register our settings class:
 
 ```csharp
-public static class Settings
-{
-    public static string GetConnectionString(string name) => Environment.ExpandEnvironmentVariables(Startup.Configuration.GetConnectionString(name));
-    public static string Get(string name) => Environment.ExpandEnvironmentVariables(Startup.Configuration[name]);
-
-    public static class Services
-    {
-        public static string CoolService { get; } = Get("CoolServiceEndpoint");
-    }
-}
+  services.AddOptions<Settings.Products>()
+      .AutoBind()
+      .SubstituteVariables();
 ```
 
 Ok, now we can set up any options in environment variables but is there "the right" way to set the env vars up? Of cause, we can set them up on OS-level, but it is not the only way to do this. In the Unix-world, the dot-env files (.env) are a convenient way to set up environment variables.
@@ -306,10 +326,10 @@ All that we need is to create a file with `.env` name and put it near the `appse
 So, let's create this file and add our variable from the example above:
 
 ```env
-ENDPOINT_HOST=localhost
+GATEWAY=localhost
 ```
 
-After that the `Settings.Services.CoolService` property returns `http://localhost/cool` value.
+Now the `BackendServiceUrl` property of our settings class will return the `http://localhost/backend` value.
 
 ## Health Checks
 
@@ -376,3 +396,4 @@ Skip this section if you don't use IIS.
 To serve your project by IIS, you need a web.config file. It is created by `dotnet publish -c Release` command. However, the file, created by default, lacks some important options. To address it the project contains its own implementation of a [web.config](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/web.config) file. `dotnet publish` command copies it to a destination folder.
 
 IIS and ASP.Net limit maximum lengths of a query string, URL and content by some amount of bytes. You may want to change it in some circumstances. Carefully read comments in the `web.config` before altering them.
+
