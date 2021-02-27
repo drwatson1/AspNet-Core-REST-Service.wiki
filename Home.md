@@ -127,7 +127,7 @@ public class ProductsContoller
 In this case, the `SourceContext` property of the event equals the full name of the `ProductsContoller` class with a namespace.
 You can use `Error`, `Warning`, and so on instead of `Information` in the example above. By default, `Debug` is used as a minimum log level for a development environment and `Information` for a production one for all of the context but `Microsoft` and `System`. For the `Microsoft` and `System` contexts the minimum level is set to `Warning`. To see all of the messages set minimum level to `Verbose` (not `Trace`!), but be careful with that because you can see a lot of text there!
 
-Log files are created in `%AppData%/Logs` folder, specific for the current process' user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with the `.log` extension. Log files are rotated after reaching 10 Mb, and the folder stores 10 log files maximum. This will prevent you from being buried under tons of logs.
+Log files are created in `%APPDATA%/Logs` folder, specific for the current process' user. For example, if your server is running under the AppService user account, then the folder will be `C:\Users\AppService\AppData\Roaming\Logs`. A name of the file is the same as a service main assembly name with the `.log` extension. Log files are rotated after reaching 10 Mb, and the folder stores 10 log files maximum. This will prevent you from being buried under tons of logs.
 
 Another useful option is an output template, which can be changed for each of the sinks separately. I have already included templates for each of the sinks in the `appsettings.json`. You can read more in [the article in the Serilog documentation](https://github.com/serilog/serilog/wiki/Formatting-Output). One of the useful options is to add the `SourceContext` property to the output template to see a source of events:
 
@@ -138,6 +138,25 @@ Another useful option is an output template, which can be changed for each of th
     "outputTemplate": "[{Timestamp:HH:mm:ss}] [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}{Exception}"
   }
 }
+```
+
+The template already contains some of the so-called enrichers, which you can use as properties in your output template: ThreadId, ProcessId, MachineName, EnvironmentUserName.
+
+Other useful option is to log HTTP requests. It is enabled by this line:
+
+```csharp
+  app.UseSerilogRequestLogging();
+```
+
+It is disabled by default in the `Release` configuration and enabled in the `Debug`. You can change this in this line of configuration:
+
+```json
+      "Override": {
+        "Microsoft": "Warning",
+        "Microsoft.Hosting": "Information",
+        "System": "Warning",
+        "Serilog.AspNetCore":  "Warning"     <--- Change this to Information to see HTTP requests
+      }
 ```
 
 You can fine-tune your logs and select more granularly what events you want to see in your logs based on the event's properties. There are two options:
