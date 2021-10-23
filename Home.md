@@ -13,7 +13,7 @@ According to [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#Prefli
 
 It means your service must handle OPTIONS-requests to allow cross-site requests in addition to general CORS-requests support as described above. There are three ways at least of implementing that. The project uses the most simple way when the server replies to OPTIONS request with the appropriate answer without actual processing. It works in most cases. You can alter the implementation in the [Middleware/OptionsVerbMiddleware.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/master/ProjectTemplates/ReferenceProject/Middleware/OptionsVerbMiddleware.cs) file or disable it by removing it from a pipeline in the [Startup.cs](https://github.com/drwatson1/AspNet-Core-REST-Service/blob/221a1946717cc67b58422ca7d2ece0f1002bf889/ProjectTemplates/ReferenceProject/Startup.cs#L159).
 
-If you use SignalR the configuration should be sligtly different because by default it uses an option `withCredentials = true`. So you should set `withCredentials = false` on the HubConnectionBuilder options or use the following configuration:
+If you use SignalR the configuration should be slightly different because by default it uses an option `withCredentials = true`. So you should set `withCredentials = false` on the HubConnectionBuilder options or use the following configuration:
 
 ```csharp
 app.UseCors(builder => builder
